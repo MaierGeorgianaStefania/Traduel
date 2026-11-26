@@ -14,3 +14,7 @@ Thumbs.db
 *.class
 out/
 target/
+
+# Frontend
+node_modules/
+dist/
