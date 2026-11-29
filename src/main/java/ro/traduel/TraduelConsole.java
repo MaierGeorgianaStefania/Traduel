@@ -1,11 +1,7 @@
 package ro.traduel;
 
-import ro.traduel.adapter.ClaudeAdapter;
-import ro.traduel.adapter.DeepLAdapter;
-import ro.traduel.adapter.GoogleAdapter;
-import ro.traduel.adapter.MyMemoryAdapter;
-import ro.traduel.adapter.OpenAIAdapter;
 import ro.traduel.adapter.TranslationAdapter;
+import ro.traduel.adapter.TranslationAdapterFactory;
 import ro.traduel.model.Language;
 import ro.traduel.model.TranslationRequest;
 import ro.traduel.model.TranslationResult;
@@ -22,7 +18,7 @@ import java.util.Scanner;
 
 public class TraduelConsole {
     public static void main(String[] args) {
-        List<TranslationAdapter> adapters = createAdapters();
+        List<TranslationAdapter> adapters = TranslationAdapterFactory.createAdapters();
 
         TranslationHistoryRepository history = new TranslationHistoryRepository();
         try (Scanner input = new Scanner(System.in)) {
@@ -117,28 +113,6 @@ public class TraduelConsole {
                 System.out.println("Versiunea ta: " + revision.getEditedText());
             }
         }
-    }
-
-    private static List<TranslationAdapter> createAdapters() {
-        List<TranslationAdapter> adapters = new ArrayList<>();
-        String deepLKey = System.getenv("DEEPL_API_KEY");
-        if (deepLKey != null && !deepLKey.isBlank()) {
-            adapters.add(new DeepLAdapter(deepLKey.strip()));
-        }
-        adapters.add(new MyMemoryAdapter());
-        String googleKey = System.getenv("GOOGLE_API_KEY");
-        if (googleKey != null && !googleKey.isBlank()) {
-            adapters.add(new GoogleAdapter(googleKey));
-        }
-        String openAIKey = System.getenv("OPENAI_API_KEY");
-        if (openAIKey != null && !openAIKey.isBlank()) {
-            adapters.add(new OpenAIAdapter(openAIKey));
-        }
-        String anthropicKey = System.getenv("ANTHROPIC_API_KEY");
-        if (anthropicKey != null && !anthropicKey.isBlank()) {
-            adapters.add(new ClaudeAdapter(anthropicKey));
-        }
-        return adapters;
     }
 
     private static TranslationResult readResult(Scanner input, List<TranslationResult> results) {
