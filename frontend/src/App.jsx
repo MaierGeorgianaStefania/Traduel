@@ -13,6 +13,9 @@ export default function App() {
   const [results, setResults] = useState([]);
   const [failedProviders, setFailedProviders] = useState([]);
   const [error, setError] = useState('');
+  const [selectedProvider, setSelectedProvider] = useState('');
+  const [finalText, setFinalText] = useState('');
+  const [copyMessage, setCopyMessage] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -45,6 +48,24 @@ export default function App() {
     setResults([]);
     setFailedProviders([]);
     setError('');
+    setSelectedProvider('');
+    setFinalText('');
+    setCopyMessage('');
+  }
+
+  function chooseTranslation(result) {
+    setSelectedProvider(result.provider);
+    setFinalText(result.translatedText);
+    setCopyMessage('');
+  }
+
+  async function copyTranslation() {
+    try {
+      await navigator.clipboard.writeText(finalText);
+      setCopyMessage('Textul a fost copiat.');
+    } catch {
+      setCopyMessage('Copierea nu a reușit. Poți selecta și copia manual textul.');
+    }
   }
 
   async function handleTranslate(event) {
@@ -155,9 +176,41 @@ export default function App() {
             <article key={result.provider} className="rounded-xl border border-slate-200 bg-white p-6">
               <h2 className="font-semibold">{result.provider}</h2>
               <p className="mt-3 whitespace-pre-wrap break-words">{result.translatedText}</p>
+              <button
+                type="button"
+                aria-pressed={selectedProvider === result.provider}
+                onClick={() => chooseTranslation(result)}
+                className="mt-4 rounded-lg border border-indigo-600 px-4 py-2 font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              >
+                {selectedProvider === result.provider ? 'Aleasă' : 'Alege'}
+              </button>
             </article>
           ))}
         </div>
+
+        {selectedProvider && (
+          <section aria-labelledby="final-heading" className="mt-6 rounded-xl border border-indigo-200 bg-white p-6">
+            <h2 id="final-heading" className="text-xl font-semibold">Varianta finală</h2>
+            <p className="mt-2 text-sm text-slate-600">Traducere aleasă: {selectedProvider}</p>
+            <label htmlFor="final-text" className="mt-4 block font-medium">Editează traducerea</label>
+            <textarea
+              id="final-text"
+              value={finalText}
+              onChange={(event) => { setFinalText(event.target.value); setCopyMessage(''); }}
+              rows={6}
+              className="mt-3 block w-full resize-y rounded-lg border border-slate-300 p-4 text-base outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
+            />
+            <button
+              type="button"
+              onClick={copyTranslation}
+              disabled={!finalText.trim()}
+              className="mt-4 rounded-lg bg-indigo-600 px-6 py-3 font-medium text-white hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Copiază
+            </button>
+            <p role="status" className="mt-3 text-sm text-slate-600">{copyMessage}</p>
+          </section>
+        )}
       </div>
     </main>
   );
