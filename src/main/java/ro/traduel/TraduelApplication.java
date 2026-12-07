@@ -5,6 +5,8 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.annotation.Bean;
 import ro.traduel.adapter.TranslationAdapterFactory;
 import ro.traduel.service.TranslationService;
+import ro.traduel.service.TranslationHistoryService;
+import ro.traduel.repository.TranslationHistoryRepository;
 
 @SpringBootApplication
 public class TraduelApplication {
@@ -13,7 +15,16 @@ public class TraduelApplication {
     }
 
     @Bean
-    public TranslationService translationService() {
-        return new TranslationService(TranslationAdapterFactory.createAdapters());
+    public TranslationService translationService(TranslationHistoryRepository history) {
+        return new TranslationService(TranslationAdapterFactory.createAdapters(), history);
+    }
+    @Bean
+    public TranslationHistoryRepository translationHistoryRepository() {
+        return new TranslationHistoryRepository();
+    }
+
+    @Bean
+    public TranslationHistoryService translationHistoryService(TranslationHistoryRepository history) {
+        return new TranslationHistoryService(history);
     }
 }

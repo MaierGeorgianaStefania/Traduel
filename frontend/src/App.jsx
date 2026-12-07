@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { getLanguages, translateText } from './api.js';
+import { getLanguages, translateText, saveFinalTranslation } from './api.js';
+import TranslationHistory from './TranslationHistory.jsx';
 
 export default function App() {
   const [text, setText] = useState('');
@@ -16,6 +17,11 @@ export default function App() {
   const [selectedProvider, setSelectedProvider] = useState('');
   const [finalText, setFinalText] = useState('');
   const [copyMessage, setCopyMessage] = useState('');
+  const [sessionId, setSessionId] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveMessage, setSaveMessage] = useState('');
+  const [historyRefresh, setHistoryRefresh] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,7 +50,30 @@ export default function App() {
     return () => controller.abort();
   }, [languageRetry]);
 
+  function resetSaveStatus() {
+    setSaved(false);
+    setSaveMessage('');
+  }
+
+  async function saveTranslation() {
+    if (saving || saved || !sessionId || !finalText.trim()) return;
+    setSaving(true);
+    setSaveMessage('');
+    try {
+      await saveFinalTranslation(sessionId, selectedProvider, finalText);
+      setSaved(true);
+      setSaveMessage('Varianta finală a fost salvată.');
+      setHistoryRefresh((value) => value + 1);
+    } catch (err) {
+      setSaveMessage(err.message || 'Salvarea nu a reușit.');
+    } finally {
+      setSaving(false);
+    }
+  }
+
   function clearResults() {
+    setSessionId(null);
+    resetSaveStatus();
     setResults([]);
     setFailedProviders([]);
     setError('');
@@ -54,6 +83,7 @@ export default function App() {
   }
 
   function chooseTranslation(result) {
+    resetSaveStatus();
     setSelectedProvider(result.provider);
     setFinalText(result.translatedText);
     setCopyMessage('');
@@ -70,7 +100,7 @@ export default function App() {
 
   async function handleTranslate(event) {
     event.preventDefault();
-    if (translating) return;
+    if (translating || saving) return;
     clearResults();
     if (!text.trim() || !sourceLanguage || !targetLanguage || sourceLanguage === targetLanguage) {
       setError('Introdu un text și alege două limbi diferite.');
@@ -80,6 +110,7 @@ export default function App() {
     setTranslating(true);
     try {
       const data = await translateText({ text, sourceLanguage, targetLanguage });
+      setSessionId(data.sessionId);
       setResults(data.results);
       setFailedProviders(data.failedProviders);
       if (data.results.length === 0) {
@@ -113,7 +144,7 @@ export default function App() {
             </div>
           )}
 
-          <fieldset disabled={loadingLanguages || Boolean(languageError) || translating} className="disabled:opacity-60">
+          <fieldset disabled={loadingLanguages || Boolean(languageError) || translating || saving} className="disabled:opacity-60">
             <div className="mb-6 grid gap-4 sm:grid-cols-2">
               <div>
                 <label htmlFor="source-language" className="font-medium">Limba sursă</label>
@@ -178,6 +209,7 @@ export default function App() {
               <p className="mt-3 whitespace-pre-wrap break-words">{result.translatedText}</p>
               <button
                 type="button"
+                disabled={saving}
                 aria-pressed={selectedProvider === result.provider}
                 onClick={() => chooseTranslation(result)}
                 className="mt-4 rounded-lg border border-indigo-600 px-4 py-2 font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
@@ -196,7 +228,8 @@ export default function App() {
             <textarea
               id="final-text"
               value={finalText}
-              onChange={(event) => { setFinalText(event.target.value); setCopyMessage(''); }}
+              onChange={(event) => { setFinalText(event.target.value); setCopyMessage(''); resetSaveStatus(); }}
+              disabled={saving}
               rows={6}
               className="mt-3 block w-full resize-y rounded-lg border border-slate-300 p-4 text-base outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100"
             />
@@ -208,9 +241,19 @@ export default function App() {
             >
               Copiază
             </button>
+            <button
+              type="button"
+              onClick={saveTranslation}
+              disabled={saving || saved || !sessionId || !finalText.trim()}
+              className="ml-3 mt-4 rounded-lg border border-indigo-600 px-6 py-3 font-medium text-indigo-700 hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {saving ? 'Se salvează…' : saved ? 'Salvată' : 'Salvează'}
+            </button>
             <p role="status" className="mt-3 text-sm text-slate-600">{copyMessage}</p>
+            <p role="status" className="mt-3 text-sm text-slate-600">{saveMessage}</p>
           </section>
         )}
+        <TranslationHistory refreshKey={historyRefresh} languages={languages} />
       </div>
     </main>
   );

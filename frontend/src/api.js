@@ -17,3 +17,23 @@ export async function translateText(request) {
   }
   return response.json();
 }
+
+export async function saveFinalTranslation(sessionId, provider, finalText) {
+  const response = await fetch(`/api/translations/${sessionId}/final`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ provider, finalText }),
+  });
+  if (!response.ok) {
+    throw new Error(response.status === 404
+      ? 'Sesiunea nu mai există. Tradu textul din nou înainte de salvare.'
+      : 'Salvarea nu a reușit. Încearcă din nou.');
+  }
+  return response.json();
+}
+
+export async function getHistory(signal) {
+  const response = await fetch('/api/history', { signal });
+  if (!response.ok) throw new Error('Nu am putut încărca istoricul.');
+  return response.json();
+}
