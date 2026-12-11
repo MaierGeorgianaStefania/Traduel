@@ -7,6 +7,7 @@ import ro.traduel.adapter.TranslationAdapterFactory;
 import ro.traduel.service.TranslationService;
 import ro.traduel.service.TranslationHistoryService;
 import ro.traduel.repository.TranslationHistoryRepository;
+import ro.traduel.repository.SavedTranslationRepository;
 
 @SpringBootApplication
 public class TraduelApplication {
@@ -24,7 +25,8 @@ public class TraduelApplication {
     }
 
     @Bean
-    public TranslationHistoryService translationHistoryService(TranslationHistoryRepository history) {
-        return new TranslationHistoryService(history);
+    public TranslationHistoryService translationHistoryService(TranslationHistoryRepository history,
+                                                               SavedTranslationRepository savedTranslations) {
+        return new TranslationHistoryService(history, savedTranslations);
     }
 }

@@ -29,7 +29,7 @@ export default function TranslationHistory({ refreshKey, languages }) {
   return (
     <section aria-labelledby="history-heading" className="mt-10 border-t border-slate-200 pt-6">
       <h2 id="history-heading" className="text-xl font-semibold">Istoric</h2>
-      <p className="mt-2 text-sm text-slate-600">Traducerile salvate sunt disponibile până la repornirea backendului.</p>
+      <p className="mt-2 text-sm text-slate-600">Traducerile salvate sunt păstrate în baza de date.</p>
       <button type="button" onClick={() => setRetry((value) => value + 1)} disabled={loading} className="mt-3 underline disabled:opacity-50">
         Reîncarcă istoricul
       </button>

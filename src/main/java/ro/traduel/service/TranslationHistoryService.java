@@ -4,10 +4,11 @@ import lombok.RequiredArgsConstructor;
 import ro.traduel.dto.SaveTranslationRequest;
 import ro.traduel.dto.TranslationHistoryEntry;
 import ro.traduel.model.TranslationRevision;
+import ro.traduel.model.SavedTranslation;
 import ro.traduel.model.TranslationSession;
 import ro.traduel.repository.TranslationHistoryRepository;
+import ro.traduel.repository.SavedTranslationRepository;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
@@ -15,6 +16,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class TranslationHistoryService {
     private final TranslationHistoryRepository history;
+    private final SavedTranslationRepository savedTranslations;
 
     public TranslationHistoryEntry saveFinal(UUID sessionId, SaveTranslationRequest input) {
         synchronized (history) {
@@ -25,18 +27,20 @@ public class TranslationHistoryService {
             }
             new TranslationSessionService(history).selectResult(sessionId, input.getProvider(), "");
             new PostEditingService(history).saveRevision(sessionId, input.getFinalText());
-            return toEntry(session);
+            TranslationHistoryEntry entry = toEntry(session);
+            savedTranslations.save(new SavedTranslation(entry.getSessionId(), entry.getOriginalText(),
+                    entry.getSourceLanguage(), entry.getTargetLanguage(), entry.getProvider(),
+                    entry.getFinalText(), entry.getSavedAt()));
+            return entry;
         }
     }
 
     public List<TranslationHistoryEntry> findAll() {
-        synchronized (history) {
-            return history.findAll().stream()
-                    .filter(session -> !session.getRevisions().isEmpty())
-                    .map(this::toEntry)
-                    .sorted(Comparator.comparing(TranslationHistoryEntry::getSavedAt).reversed())
-                    .toList();
-        }
+        return savedTranslations.findAllByOrderBySavedAtDesc().stream()
+                .map(saved -> new TranslationHistoryEntry(saved.getSessionId(), saved.getOriginalText(),
+                        saved.getSourceLanguage(), saved.getTargetLanguage(), saved.getProvider(),
+                        saved.getFinalText(), saved.getSavedAt()))
+                .toList();
     }
 
     private TranslationHistoryEntry toEntry(TranslationSession session) {
